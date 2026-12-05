@@ -393,11 +393,36 @@ def media(folder: str, filename: str, request: Request):
     return _range_response(path, request.headers.get("range"))
 
 
+# --------------------------------------------------------------------------- #
+# Static hosting: in production (Render/Docker) FastAPI also serves the built
+# React app, so frontend + backend share one origin -> no CORS, no proxy.
+# --------------------------------------------------------------------------- #
+DIST_DIR = config.BASE_DIR / "frontend" / "dist"
+
+
+@app.get("/", include_in_schema=False)
+def spa_root():
+    index = DIST_DIR / "index.html"
+    if index.is_file():
+        return FileResponse(index)
+    return JSONResponse({"detail": "frontend not built (run npm run build)"},
+                        status_code=404)
+
+
 @app.exception_handler(404)
 async def spa_fallback(request, exc):
-    """Unknown non-API routes -> let Vite handle it in dev."""
-    if request.url.path.startswith("/api") or request.url.path.startswith("/media"):
+    """API/media -> JSON 404. Everything else GET -> the SPA (deep links + assets)."""
+    path = request.url.path
+    if request.method != "GET" or path.startswith(("/api", "/media")):
         return JSONResponse({"detail": "not found"}, status_code=404)
+    if DIST_DIR.is_dir():
+        root = DIST_DIR.resolve()
+        if path not in ("/", ""):
+            # exact file (favicon.svg, icons.svg, assets/*.js|css) -> serve as-is
+            candidate = (DIST_DIR / path.lstrip("/")).resolve()
+            if (candidate == root or root in candidate.parents) and candidate.is_file():
+                return FileResponse(candidate)
+        return FileResponse(DIST_DIR / "index.html")  # SPA route (React Router)
     return JSONResponse({"detail": "not found"}, status_code=404)
 
 
