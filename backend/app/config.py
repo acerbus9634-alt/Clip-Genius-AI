@@ -62,7 +62,7 @@ FFPROBE_BIN = _find_binary("ffprobe")
 
 # --- AI ---------------------------------------------------------------------
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "").strip()
-GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-2.0-flash")
+GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-3.8-flash")
 WHISPER_MODEL_SIZE = os.environ.get("WHISPER_MODEL", "base")
 
 # --- Server -----------------------------------------------------------------
