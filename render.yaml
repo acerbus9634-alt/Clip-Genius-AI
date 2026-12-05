@@ -1,0 +1,34 @@
+# ClipGenius AI — Render Blueprint
+# ------------------------------------------------------------
+# Render Dashboard -> New -> Blueprint -> connect your GitHub repo.
+# Render reads this file and builds/deploys the Docker image automatically.
+# ------------------------------------------------------------
+services:
+  - type: web
+    name: clipgenius-ai
+    runtime: docker
+    plan: free
+    region: oregon
+    healthCheckPath: /api/health
+    envVars:
+      # 🔑 SECRET — not stored in this file. After the Blueprint is created:
+      #    Dashboard -> clipgenius-ai -> Environment -> add GEMINI_API_KEY
+      #    (Without it the app still runs, in Local Fallback Mode.)
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        value: gemini-3.8-flash
+      # base = ~75MB, tested locally. If a deploy runs out of memory during
+      # analysis, switch this to "tiny" (smaller, less accurate).
+      - key: WHISPER_MODEL
+        value: base
+      # --- Optional: persistent storage (requires a PAID plan) -------------
+      # Uncomment both blocks below to keep videos/DB between redeploys,
+      # then also set DATA_DIR=/data in the environment tab:
+      #
+      # disk:
+      #   name: clipgenius-data
+      #   sizeGB: 1
+      #   mountPath: /data
+      # - key: DATA_DIR
+      #   value: /data

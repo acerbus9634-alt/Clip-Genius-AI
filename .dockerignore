@@ -1,0 +1,30 @@
+# Build-context exclusions — these never enter the Docker image.
+
+# 🔒 secrets & VCS
+.env
+**/.env
+.git
+.gitignore
+
+# local dependencies (rebuilt inside the image)
+node_modules
+**/node_modules
+.venv
+venv
+**/__pycache__
+*.pyc
+
+# runtime data — created at run time, not needed to build
+uploads/
+clips/
+exports/
+thumbs/
+backend/clipgenius.db
+backend/clipgenius.db-wal
+backend/clipgenius.db-shm
+frontend/dist/
+
+# scratch / packaging folders
+*.zip
+ClipGenius-AI-MVP/
+github_upload/
