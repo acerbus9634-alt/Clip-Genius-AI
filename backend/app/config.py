@@ -25,16 +25,21 @@ def _load_dotenv(path: Path) -> None:
 _load_dotenv(BASE_DIR / ".env")
 
 BACKEND_DIR = BASE_DIR / "backend"
-UPLOADS_DIR = BASE_DIR / "uploads"
-CLIPS_DIR = BASE_DIR / "clips"
-EXPORTS_DIR = BASE_DIR / "exports"
-THUMBS_DIR = BASE_DIR / "thumbs"
+
+# Optional data root — e.g. a mounted persistent disk on Render (DATA_DIR=/data).
+# Unset (local dev / free tier) -> everything stays next to the code, unchanged.
+_DATA_ROOT = Path(os.environ["DATA_DIR"]) if os.environ.get("DATA_DIR", "").strip() else None
+
+UPLOADS_DIR = (_DATA_ROOT / "uploads") if _DATA_ROOT else BASE_DIR / "uploads"
+CLIPS_DIR = (_DATA_ROOT / "clips") if _DATA_ROOT else BASE_DIR / "clips"
+EXPORTS_DIR = (_DATA_ROOT / "exports") if _DATA_ROOT else BASE_DIR / "exports"
+THUMBS_DIR = (_DATA_ROOT / "thumbs") if _DATA_ROOT else BASE_DIR / "thumbs"
 STATIC_DIRS = [UPLOADS_DIR, CLIPS_DIR, EXPORTS_DIR, THUMBS_DIR]
 
 for _d in STATIC_DIRS:
     _d.mkdir(parents=True, exist_ok=True)
 
-DB_PATH = BACKEND_DIR / "clipgenius.db"
+DB_PATH = (_DATA_ROOT / "clipgenius.db") if _DATA_ROOT else BACKEND_DIR / "clipgenius.db"
 
 # --- FFmpeg ----------------------------------------------------------------
 def _find_binary(name: str) -> str | None:
