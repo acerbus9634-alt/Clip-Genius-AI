@@ -12,10 +12,13 @@ ROOT = pathlib.Path(__file__).parent.resolve()
 EXCLUDE_DIRS = {
     "node_modules", ".venv", "venv", "__pycache__", ".git", ".pytest_cache",
     ".mypy_cache", ".vite", "dist", "build", "whisper_models", ".idea", ".vscode",
+    "ClipGenius-AI-MVP",  # extracted copy of the zip itself (nested duplicate)
+    "github_upload",  # staging folder for GitHub drag-drop uploads
 }
 # generated/runtime data — ships clean, regenerates on first run
 EXCLUDE_FILES = {
     "clipgenius.db", "clipgenius.db-wal", "clipgenius.db-shm",
+    ".env",  # never let a real API key into the package
 }
 EXCLUDE_FILE_PATTERNS = (".pyc", ".log", ".tmp")
 # media dirs: keep structure, drop contents
