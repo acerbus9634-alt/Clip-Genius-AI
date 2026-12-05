@@ -83,6 +83,22 @@ $env:GEMINI_API_KEY = "your-key-here"
 Without a key everything still works in **Local Fallback Mode** (the dashboard
 shows which mode is active).
 
+## Deploy to Render (live URL, free tier)
+
+The repo ships with a `Dockerfile` + `render.yaml` blueprint:
+
+1. Push the repo to GitHub (must include `Dockerfile`, `.dockerignore`, `render.yaml`).
+2. [render.com](https://render.com) → **New → Blueprint** → connect the repo.
+   Render reads `render.yaml` and builds the image (Python 3.12 + FFmpeg + the
+   built React app — FastAPI serves it on one origin, so no CORS/proxy config).
+3. First deploy takes ~5–10 min (deps + Whisper `base` model are baked in).
+4. **clipgenius-ai → Environment → Add `GEMINI_API_KEY`** (a secret — never
+   committed). Without it the app still runs in Local Fallback Mode.
+
+Free-plan caveats: disk is ephemeral (uploads/DB reset on redeploy), the service
+sleeps after ~15 min idle (~30–60 s wake-up). For persistence, uncomment the
+`disk` block in `render.yaml` and set `DATA_DIR=/data` (paid plan).
+
 ## API
 
 Full contract: [`API_CONTRACT.md`](API_CONTRACT.md) · Interactive docs: `http://127.0.0.1:8000/docs`
@@ -106,7 +122,7 @@ FFmpeg `lavfi` — no external media needed):
 
 ```powershell
 cd backend
-python tests\run_all.py              # run ALL 10 steps in order (~2 min)
+python tests\run_all.py              # run ALL 11 steps in order (~2 min)
 
 # or individually:
 python tests\dryrun_step1_db.py          # SQLite layer
@@ -131,6 +147,8 @@ python tests\e2e_live.py                 # full user journey over HTTP
 ClipGenius/
 ├── API_CONTRACT.md          # wire format (source of truth)
 ├── start_dev.ps1            # 1-click Windows dev launcher
+├── Dockerfile               # cloud image: Python + FFmpeg + built React
+├── render.yaml              # Render blueprint (one-click deploy)
 ├── .env.example
 ├── backend/
 │   ├── requirements.txt
