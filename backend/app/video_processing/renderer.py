@@ -451,6 +451,9 @@ def run_export(state: dict, export_id: str, on_progress=None) -> Path:
     else:
         cmd += ["-an"]
     cmd += [
+        # cap decoder/encoder threads: ffmpeg defaults to every visible core,
+        # and frame-threaded x264 at 1080p can consume hundreds of MB.
+        "-threads", "2",
         "-c:v", "libx264", "-preset", "veryfast", "-crf", str(crf),
         "-pix_fmt", "yuv420p",
         "-c:a", "aac", "-b:a", "192k",

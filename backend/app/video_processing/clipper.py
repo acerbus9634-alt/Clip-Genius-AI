@@ -66,6 +66,7 @@ def cut_clip(video_id: str, src: Path, start: float, end: float,
         "-ss", f"{start:.3f}",
         "-i", str(src),
         "-t", f"{duration:.3f}",
+        "-threads", "2",  # bounded x264 memory on the 512 MB Render instance
         "-c:v", "libx264", "-preset", "veryfast", "-crf", "20",
         "-pix_fmt", "yuv420p",
         "-c:a", "aac", "-b:a", "128k",

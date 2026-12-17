@@ -5,6 +5,7 @@ Preference order:
   2. RMS energy envelope (1s buckets) if Whisper unavailable/silent/fails
 Results are cached in SQLite by video_id so re-generation never re-runs Whisper.
 """
+import gc
 import json
 import subprocess
 import wave
@@ -61,6 +62,7 @@ def _get_model():
         _patch_pyav_compat()
         from faster_whisper import WhisperModel
         _model = WhisperModel(WHISPER_MODEL_SIZE, device="cpu", compute_type="int8",
+                              cpu_threads=2,  # bounded buffers (512 MB Render limit)
                               download_root=str(UPLOADS_DIR / "whisper_models"))
     except Exception as e:  # noqa: BLE001 - any import/download failure -> fallback
         print(f"[transcriber] Whisper unavailable ({e}); using RMS fallback")
@@ -69,6 +71,7 @@ def _get_model():
 
 
 def transcribe_whisper(wav: Path) -> list[dict] | None:
+    global _model, _model_tried
     model = _get_model()
     if model is None:
         return None
@@ -80,23 +83,53 @@ def transcribe_whisper(wav: Path) -> list[dict] | None:
     except Exception as e:  # noqa: BLE001
         print(f"[transcriber] Whisper failed ({e}); using RMS fallback")
         return None
+    finally:
+        # Release the model between jobs: a resident Whisper model (200-400 MB)
+        # plus the next FFmpeg/analysis spike exceeded Render's 512 MB limit.
+        # Resetting the flags makes the next cache miss reload it from the
+        # baked-in local copy (no download, ~1-2 s).
+        _model = None
+        _model_tried = False
+        del model
+        gc.collect()
 
 
 def rms_envelope(wav: Path) -> list[dict]:
-    """1-second RMS energy buckets: [{'t': sec, 'v': 0..1}]"""
+    """1-second RMS energy buckets: [{'t': sec, 'v': 0..1}].
+
+    Streamed in <=30 s blocks. The previous whole-file load + float32 copy
+    peaked at ~3x the WAV size (345 MB for a 1-hour video) on top of the
+    resident Whisper model — a major contributor to the Render OOM restarts.
+    """
     with wave.open(str(wav), "rb") as w:
-        rate, n = w.getframerate(), w.getnframes()
-        data = np.frombuffer(w.readframes(n), dtype=np.int16).astype(np.float32)
-    if data.size == 0:
-        return []
-    bucket = max(rate, 1)
-    n_buckets = int(np.ceil(data.size / bucket))
-    peak = np.abs(data).max() or 1.0
-    env = []
-    for i in range(n_buckets):
-        chunk = data[i * bucket:(i + 1) * bucket]
-        env.append({"t": float(i), "v": round(float(np.sqrt((chunk ** 2).mean())) / float(peak), 4)})
-    return env
+        rate, total, sw = w.getframerate(), w.getnframes(), w.getsampwidth()
+        if rate <= 0 or total <= 0 or sw <= 0:
+            return []
+        peak = 1e-6
+        buckets: list[tuple[float, int]] = []  # (sum of squares, frames)
+        carry = np.empty(0, dtype=np.float32)
+        done = 0
+        while done < total:
+            raw = w.readframes(min(rate * 30, total - done))
+            if not raw:
+                break
+            done += len(raw) // sw
+            block = np.frombuffer(raw, dtype=np.int16).astype(np.float32)
+            if not block.size:
+                continue
+            peak = max(peak, float(np.abs(block).max()))
+            if carry.size:
+                block = np.concatenate((carry, block))
+            nfull = block.size // rate
+            if nfull:
+                secs = block[:nfull * rate].reshape(nfull, rate)
+                buckets.extend((float(s), rate)
+                               for s in np.einsum("ij,ij->i", secs, secs))
+            carry = block[nfull * rate:]
+        if carry.size:  # trailing partial second (matches old ceil() behaviour)
+            buckets.append((float(np.sum(carry * carry)), int(carry.size)))
+        return [{"t": i, "v": round((sq / n) ** 0.5 / peak, 4)}
+                for i, (sq, n) in enumerate(buckets)]
 
 
 def get_transcript(video_id: str) -> dict | None:

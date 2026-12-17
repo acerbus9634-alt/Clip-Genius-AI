@@ -27,7 +27,9 @@ app.add_middleware(
 
 db.init_db()
 # bounded pool: heavy video jobs never stampede the machine (see blueprint tip)
-executor = ThreadPoolExecutor(max_workers=2)
+# One heavy job at a time: with two, analysis (Whisper) + export (FFmpeg)
+# spikes stacked past Render's 512 MB memory limit and triggered OOM restarts.
+executor = ThreadPoolExecutor(max_workers=1)
 
 
 # --------------------------------------------------------------------------- #
