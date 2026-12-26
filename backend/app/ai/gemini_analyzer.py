@@ -138,7 +138,7 @@ def analyze(duration: float, segments: list[dict], cuts: list[float],
         "generationConfig": {
             "response_mime_type": "application/json",
             "response_schema": JSON_SCHEMA,
-            "temperature": 0.4,
+            # NOTE: no `temperature` — deprecated for Gemini 3+ models (2026-07-21)
         },
     }
     url = ENDPOINT.format(model=GEMINI_MODEL)

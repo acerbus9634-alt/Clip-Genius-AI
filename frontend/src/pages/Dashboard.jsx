@@ -13,6 +13,7 @@ import {
 } from 'lucide-react'
 import { apiGet } from '../lib/api.js'
 import { useAsync } from '../lib/hooks.js'
+import heroBg from '../assets/hero-bg.webp'
 import { formatDuration, formatDate } from '../lib/format.js'
 import {
   Badge,
@@ -159,6 +160,15 @@ export default function Dashboard() {
     <div className="animate-fade-in space-y-10">
       {/* ---------- Hero ---------- */}
       <section className="relative overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--card)] px-6 py-10 sm:px-10 sm:py-14">
+        {/* HUD background (Pinterest pin, recolored to brand violet) */}
+        <img
+          src={heroBg}
+          alt=""
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-0 right-0 h-full w-[62%] object-cover object-top opacity-30 mix-blend-screen sm:opacity-45"
+        />
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[var(--card)] via-[var(--card)]/85 to-transparent" />
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[var(--card)] to-transparent" />
         <div className="pointer-events-none absolute -left-24 -top-24 h-72 w-72 rounded-full bg-[var(--primary)]/25 blur-3xl" />
         <div className="pointer-events-none absolute -bottom-32 -right-16 h-72 w-72 rounded-full bg-[var(--accent)]/15 blur-3xl" />
         <div className="relative flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">

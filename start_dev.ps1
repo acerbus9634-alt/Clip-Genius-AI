@@ -1,4 +1,4 @@
-#  ClipGenius AI — 1-click dev start (Windows)
+# ClipGenius AI — 1-click dev start (Windows)
 # Finds Python (python/py launcher/common paths), installs deps, starts
 # FastAPI (8000) + Vite (5173). Safe to run multiple times.
 $ErrorActionPreference = "Stop"

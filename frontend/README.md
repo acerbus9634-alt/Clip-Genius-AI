@@ -15,7 +15,7 @@ tune them in a 4-zone NLE editor, and export ready-to-post clips.
 > On Windows PowerShell, `npm.ps1` is blocked — always use `npm.cmd`.
 
 ```powershell
-cd "C:\Users\Lenovo\Documents\Default Project\frontend"
+cd "C:\Users\Lenovo\Documents\ClipGenius-AI\frontend"
 
 # install dependencies (first time)
 npm.cmd install
@@ -33,7 +33,7 @@ npm.cmd run preview
 The backend must be started separately, e.g.:
 
 ```powershell
-cd "C:\Users\Lenovo\Documents\Default Project\backend"
+cd "C:\Users\Lenovo\Documents\ClipGenius-AI\backend"
 uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
